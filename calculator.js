@@ -1,3 +1,267 @@
+// ==================== TRADE JOURNAL ====================
+
+// Initialize trades from localStorage
+let trades = JSON.parse(localStorage.getItem('trades')) || [];
+
+// Load trades on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadTrades();
+    updateTradeStatistics();
+
+    // Set default date to today
+    document.getElementById('tradeDate').valueAsDate = new Date();
+
+    // Add enter key support for expectancy calculator
+    const expectancyInputs = ['totalTrades', 'winningTrades', 'avgWin', 'avgLoss'];
+    expectancyInputs.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateExpectancy();
+                }
+            });
+        }
+    });
+
+    // Add enter key support for risk calculator
+    const riskInputs = ['accountSize', 'riskPercent', 'entryPrice', 'stopLoss', 'targetPrice'];
+    riskInputs.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateRisk();
+                }
+            });
+        }
+    });
+});
+
+function addTrade() {
+    const symbol = document.getElementById('tradeSymbol').value.trim().toUpperCase();
+    const entry = parseFloat(document.getElementById('tradeEntry').value);
+    const exit = parseFloat(document.getElementById('tradeExit').value);
+    const shares = parseFloat(document.getElementById('tradeShares').value);
+    const date = document.getElementById('tradeDate').value;
+    const notes = document.getElementById('tradeNotes').value.trim();
+
+    // Validate inputs
+    if (!symbol) {
+        alert('Please enter a symbol/ticker');
+        return;
+    }
+    if (isNaN(entry) || entry <= 0) {
+        alert('Please enter a valid entry price');
+        return;
+    }
+    if (isNaN(exit) || exit <= 0) {
+        alert('Please enter a valid exit price');
+        return;
+    }
+    if (isNaN(shares) || shares <= 0) {
+        alert('Please enter a valid number of shares');
+        return;
+    }
+    if (!date) {
+        alert('Please select a trade date');
+        return;
+    }
+
+    // Calculate P&L
+    const pnl = (exit - entry) * shares;
+    const pnlPercent = ((exit - entry) / entry) * 100;
+
+    // Create trade object
+    const trade = {
+        id: Date.now(),
+        symbol,
+        entry,
+        exit,
+        shares,
+        date,
+        notes,
+        pnl,
+        pnlPercent,
+        isWin: pnl > 0
+    };
+
+    // Add to trades array
+    trades.push(trade);
+
+    // Save to localStorage
+    saveTrades();
+
+    // Update display
+    updateTradeStatistics();
+    displayTrades();
+
+    // Clear form
+    clearTradeForm();
+
+    // Show success message
+    showNotification(`Trade added: ${symbol} - ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}`);
+}
+
+function clearTradeForm() {
+    document.getElementById('tradeSymbol').value = '';
+    document.getElementById('tradeEntry').value = '';
+    document.getElementById('tradeExit').value = '';
+    document.getElementById('tradeShares').value = '';
+    document.getElementById('tradeNotes').value = '';
+    document.getElementById('tradeDate').valueAsDate = new Date();
+}
+
+function saveTrades() {
+    localStorage.setItem('trades', JSON.stringify(trades));
+}
+
+function loadTrades() {
+    trades = JSON.parse(localStorage.getItem('trades')) || [];
+    displayTrades();
+}
+
+function updateTradeStatistics() {
+    if (trades.length === 0) {
+        document.getElementById('tradeStats').style.display = 'none';
+        return;
+    }
+
+    const winningTrades = trades.filter(t => t.isWin);
+    const losingTrades = trades.filter(t => !t.isWin);
+
+    const totalTrades = trades.length;
+    const numWins = winningTrades.length;
+
+    const avgWin = numWins > 0
+        ? winningTrades.reduce((sum, t) => sum + t.pnl, 0) / numWins
+        : 0;
+
+    const avgLoss = losingTrades.length > 0
+        ? Math.abs(losingTrades.reduce((sum, t) => sum + t.pnl, 0) / losingTrades.length)
+        : 0;
+
+    // Update statistics display
+    document.getElementById('statTotalTrades').textContent = totalTrades;
+    document.getElementById('statWinningTrades').textContent = numWins;
+    document.getElementById('statAvgWin').textContent = '$' + avgWin.toFixed(2);
+    document.getElementById('statAvgLoss').textContent = '$' + avgLoss.toFixed(2);
+
+    // Store for auto-fill
+    window.tradeStats = {
+        totalTrades,
+        winningTrades: numWins,
+        avgWin,
+        avgLoss
+    };
+
+    document.getElementById('tradeStats').style.display = 'block';
+}
+
+function autoFillExpectancy() {
+    if (!window.tradeStats) return;
+
+    document.getElementById('totalTrades').value = window.tradeStats.totalTrades;
+    document.getElementById('winningTrades').value = window.tradeStats.winningTrades;
+    document.getElementById('avgWin').value = window.tradeStats.avgWin.toFixed(2);
+    document.getElementById('avgLoss').value = window.tradeStats.avgLoss.toFixed(2);
+
+    // Scroll to expectancy calculator
+    document.querySelector('.calculator-grid').scrollIntoView({ behavior: 'smooth' });
+
+    // Auto-calculate
+    setTimeout(() => {
+        calculateExpectancy();
+    }, 500);
+
+    showNotification('Expectancy calculator filled with your trade data!');
+}
+
+function displayTrades() {
+    if (trades.length === 0) {
+        document.getElementById('tradeHistory').style.display = 'none';
+        return;
+    }
+
+    const tradeList = document.getElementById('tradeList');
+
+    // Sort trades by date (newest first)
+    const sortedTrades = [...trades].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    tradeList.innerHTML = sortedTrades.map(trade => `
+        <div class="trade-item ${trade.isWin ? 'win' : 'loss'}">
+            <div class="trade-header">
+                <div class="trade-symbol">${trade.symbol}</div>
+                <div class="trade-pnl ${trade.isWin ? 'positive' : 'negative'}">
+                    ${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)} (${trade.pnlPercent >= 0 ? '+' : ''}${trade.pnlPercent.toFixed(2)}%)
+                </div>
+                <button class="btn-delete" onclick="deleteTrade(${trade.id})" title="Delete trade">×</button>
+            </div>
+            <div class="trade-details">
+                <span>Entry: $${trade.entry.toFixed(2)}</span>
+                <span>Exit: $${trade.exit.toFixed(2)}</span>
+                <span>Shares: ${trade.shares}</span>
+                <span>Date: ${new Date(trade.date).toLocaleDateString()}</span>
+            </div>
+            ${trade.notes ? `<div class="trade-notes">${trade.notes}</div>` : ''}
+        </div>
+    `).join('');
+
+    document.getElementById('tradeHistory').style.display = 'block';
+}
+
+function deleteTrade(id) {
+    if (!confirm('Are you sure you want to delete this trade?')) {
+        return;
+    }
+
+    trades = trades.filter(t => t.id !== id);
+    saveTrades();
+    updateTradeStatistics();
+    displayTrades();
+    showNotification('Trade deleted');
+}
+
+function clearAllTrades() {
+    if (trades.length === 0) {
+        alert('No trades to clear');
+        return;
+    }
+
+    if (!confirm(`Are you sure you want to delete all ${trades.length} trade(s)? This cannot be undone.`)) {
+        return;
+    }
+
+    trades = [];
+    saveTrades();
+    updateTradeStatistics();
+    displayTrades();
+    showNotification('All trades cleared');
+}
+
+function showNotification(message) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    notification.textContent = message;
+    document.body.appendChild(notification);
+
+    // Show notification
+    setTimeout(() => {
+        notification.classList.add('show');
+    }, 10);
+
+    // Hide and remove after 3 seconds
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => {
+            document.body.removeChild(notification);
+        }, 300);
+    }, 3000);
+}
+
+// ==================== EXPECTANCY CALCULATOR ====================
+
 // Trading Expectancy Calculator
 function calculateExpectancy() {
     // Get input values
@@ -213,23 +477,3 @@ function getRiskInterpretation(riskPercent, accountPercent, positionSize, entryP
     return interpretation;
 }
 
-// Add enter key support
-document.addEventListener('DOMContentLoaded', function() {
-    const expectancyInputs = ['totalTrades', 'winningTrades', 'avgWin', 'avgLoss'];
-    expectancyInputs.forEach(id => {
-        document.getElementById(id).addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                calculateExpectancy();
-            }
-        });
-    });
-
-    const riskInputs = ['accountSize', 'riskPercent', 'entryPrice', 'stopLoss', 'targetPrice'];
-    riskInputs.forEach(id => {
-        document.getElementById(id).addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                calculateRisk();
-            }
-        });
-    });
-});

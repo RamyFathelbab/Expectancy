@@ -13,6 +13,79 @@
             <p class="subtitle">Professional Trading Expectancy & Risk Calculator</p>
         </header>
 
+        <!-- Trade Journal Section -->
+        <div class="journal-section">
+            <div class="calculator-card">
+                <h2>📊 Trade Journal</h2>
+                <p class="description">Log your trades and automatically calculate your trading statistics</p>
+
+                <div class="journal-input-grid">
+                    <div class="input-group">
+                        <label for="tradeSymbol">Symbol/Ticker</label>
+                        <input type="text" id="tradeSymbol" placeholder="e.g., AAPL">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="tradeEntry">Entry Price ($)</label>
+                        <input type="number" id="tradeEntry" placeholder="e.g., 150.00" step="0.01">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="tradeExit">Exit Price ($)</label>
+                        <input type="number" id="tradeExit" placeholder="e.g., 155.00" step="0.01">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="tradeShares">Shares/Contracts</label>
+                        <input type="number" id="tradeShares" placeholder="e.g., 100" min="1">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="tradeDate">Trade Date</label>
+                        <input type="date" id="tradeDate">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="tradeNotes">Notes (Optional)</label>
+                        <input type="text" id="tradeNotes" placeholder="Setup, strategy, etc.">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-calculate" onclick="addTrade()">Add Trade</button>
+                    <button class="btn-secondary" onclick="clearAllTrades()">Clear All Trades</button>
+                </div>
+
+                <div id="tradeStats" class="stats-box" style="display: none;">
+                    <h3>Your Trading Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="statTotalTrades">0</div>
+                            <div class="stat-label">Total Trades</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="statWinningTrades">0</div>
+                            <div class="stat-label">Winning Trades</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="statAvgWin">$0</div>
+                            <div class="stat-label">Avg Win</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="statAvgLoss">$0</div>
+                            <div class="stat-label">Avg Loss</div>
+                        </div>
+                    </div>
+                    <button class="btn-auto-fill" onclick="autoFillExpectancy()">Auto-Fill Expectancy Calculator →</button>
+                </div>
+
+                <div id="tradeHistory" class="trade-history" style="display: none;">
+                    <h3>Trade History</h3>
+                    <div id="tradeList"></div>
+                </div>
+            </div>
+        </div>
+
         <div class="calculator-grid">
             <!-- Trading Expectancy Calculator -->
             <div class="calculator-card">
@@ -21,22 +94,22 @@
 
                 <div class="input-group">
                     <label for="totalTrades">Total Number of Trades</label>
-                    <input type="number" id="totalTrades" placeholder="e.g., 100" min="1">
+                    <input type="number" id="totalTrades" placeholder="e.g., 100" min="1" readonly>
                 </div>
 
                 <div class="input-group">
                     <label for="winningTrades">Number of Winning Trades</label>
-                    <input type="number" id="winningTrades" placeholder="e.g., 60" min="0">
+                    <input type="number" id="winningTrades" placeholder="e.g., 60" min="0" readonly>
                 </div>
 
                 <div class="input-group">
                     <label for="avgWin">Average Win Amount ($)</label>
-                    <input type="number" id="avgWin" placeholder="e.g., 150" step="0.01" min="0">
+                    <input type="number" id="avgWin" placeholder="e.g., 150" step="0.01" min="0" readonly>
                 </div>
 
                 <div class="input-group">
                     <label for="avgLoss">Average Loss Amount ($)</label>
-                    <input type="number" id="avgLoss" placeholder="e.g., 75" step="0.01" min="0">
+                    <input type="number" id="avgLoss" placeholder="e.g., 75" step="0.01" min="0" readonly>
                 </div>
 
                 <button class="btn-calculate" onclick="calculateExpectancy()">Calculate Expectancy</button>
