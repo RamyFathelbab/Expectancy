@@ -28,8 +28,8 @@
                     <div class="input-group">
                         <label for="tradeType">Position Type</label>
                         <select id="tradeType">
-                            <option value="long">Long (Buy)</option>
-                            <option value="short">Short (Sell)</option>
+                            <option value="long">🟢 Long (Buy)</option>
+                            <option value="short">🔴 Short (Sell)</option>
                         </select>
                     </div>
 
@@ -52,11 +52,11 @@
                         <label for="tradeDate">Trade Date</label>
                         <input type="date" id="tradeDate">
                     </div>
+                </div>
 
-                    <div class="input-group">
-                        <label for="tradeNotes">Notes (Optional)</label>
-                        <input type="text" id="tradeNotes" placeholder="Setup, strategy, etc.">
-                    </div>
+                <div class="input-group input-group-full">
+                    <label for="tradeNotes">Notes (Optional)</label>
+                    <textarea id="tradeNotes" placeholder="Trade setup, strategy, what you learned, etc..." rows="3"></textarea>
                 </div>
 
                 <div class="button-group">
