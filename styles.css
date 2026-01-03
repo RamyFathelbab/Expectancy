@@ -108,6 +108,31 @@ header h1 {
     color: #aaa;
 }
 
+.input-group select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1em;
+    background-color: white;
+    cursor: pointer;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.input-group select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.input-hint {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.8em;
+    color: #888;
+    font-style: italic;
+}
+
 .btn-calculate {
     width: 100%;
     padding: 15px;
@@ -376,6 +401,28 @@ footer {
     font-size: 1.2em;
     font-weight: 700;
     color: #333;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.trade-type {
+    display: inline-block;
+    font-size: 0.65em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.trade-type.long {
+    background: #10b981;
+    color: white;
+}
+
+.trade-type.short {
+    background: #ef4444;
+    color: white;
 }
 
 .trade-pnl {

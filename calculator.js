@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function addTrade() {
     const symbol = document.getElementById('tradeSymbol').value.trim().toUpperCase();
+    const tradeType = document.getElementById('tradeType').value;
     const entry = parseFloat(document.getElementById('tradeEntry').value);
     const exit = parseFloat(document.getElementById('tradeExit').value);
     const shares = parseFloat(document.getElementById('tradeShares').value);
@@ -68,14 +69,23 @@ function addTrade() {
         return;
     }
 
-    // Calculate P&L
-    const pnl = (exit - entry) * shares;
-    const pnlPercent = ((exit - entry) / entry) * 100;
+    // Calculate P&L based on position type
+    // Long: profit when exit > entry
+    // Short: profit when entry > exit
+    let pnl, pnlPercent;
+    if (tradeType === 'long') {
+        pnl = (exit - entry) * shares;
+        pnlPercent = ((exit - entry) / entry) * 100;
+    } else { // short
+        pnl = (entry - exit) * shares;
+        pnlPercent = ((entry - exit) / entry) * 100;
+    }
 
     // Create trade object
     const trade = {
         id: Date.now(),
         symbol,
+        type: tradeType,
         entry,
         exit,
         shares,
@@ -191,7 +201,10 @@ function displayTrades() {
     tradeList.innerHTML = sortedTrades.map(trade => `
         <div class="trade-item ${trade.isWin ? 'win' : 'loss'}">
             <div class="trade-header">
-                <div class="trade-symbol">${trade.symbol}</div>
+                <div class="trade-symbol">
+                    ${trade.symbol}
+                    <span class="trade-type ${trade.type || 'long'}">${(trade.type || 'long').toUpperCase()}</span>
+                </div>
                 <div class="trade-pnl ${trade.isWin ? 'positive' : 'negative'}">
                     ${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)} (${trade.pnlPercent >= 0 ? '+' : ''}${trade.pnlPercent.toFixed(2)}%)
                 </div>
@@ -367,12 +380,13 @@ function calculateRisk() {
     // Get input values
     const accountSize = parseFloat(document.getElementById('accountSize').value);
     const riskPercent = parseFloat(document.getElementById('riskPercent').value);
+    const leverage = parseFloat(document.getElementById('leverage').value) || 1;
     const entryPrice = parseFloat(document.getElementById('entryPrice').value);
     const stopLoss = parseFloat(document.getElementById('stopLoss').value);
     const targetPrice = parseFloat(document.getElementById('targetPrice').value);
 
     // Validate inputs
-    if (!validateRiskInputs(accountSize, riskPercent, entryPrice, stopLoss)) {
+    if (!validateRiskInputs(accountSize, riskPercent, entryPrice, stopLoss, leverage)) {
         return;
     }
 
@@ -380,15 +394,25 @@ function calculateRisk() {
     const riskAmount = accountSize * (riskPercent / 100);
     const riskPerShare = Math.abs(entryPrice - stopLoss);
     const positionSize = Math.floor(riskAmount / riskPerShare);
+
+    // With leverage, you can control a larger position with less capital
     const positionValue = positionSize * entryPrice;
-    const accountPercent = (positionValue / accountSize) * 100;
+    const marginRequired = positionValue / leverage;
+    const accountPercent = (marginRequired / accountSize) * 100;
 
     // Display results
     document.getElementById('riskAmount').textContent = '$' + riskAmount.toFixed(2);
     document.getElementById('riskPerShare').textContent = '$' + riskPerShare.toFixed(2);
     document.getElementById('positionSize').textContent = positionSize.toLocaleString() + ' shares';
     document.getElementById('positionValue').textContent = '$' + positionValue.toFixed(2);
-    document.getElementById('accountPercent').textContent = accountPercent.toFixed(2) + '%';
+
+    // Show margin and leverage info
+    if (leverage > 1) {
+        document.getElementById('accountPercent').textContent =
+            accountPercent.toFixed(2) + '% (margin required with ' + leverage + ':1 leverage)';
+    } else {
+        document.getElementById('accountPercent').textContent = accountPercent.toFixed(2) + '%';
+    }
 
     // Calculate target metrics if target price provided
     if (!isNaN(targetPrice) && targetPrice > 0) {
@@ -411,13 +435,17 @@ function calculateRisk() {
     document.getElementById('riskResults').style.display = 'block';
 }
 
-function validateRiskInputs(accountSize, riskPercent, entryPrice, stopLoss) {
+function validateRiskInputs(accountSize, riskPercent, entryPrice, stopLoss, leverage) {
     if (isNaN(accountSize) || accountSize <= 0) {
         alert('Please enter a valid account size (greater than 0)');
         return false;
     }
     if (isNaN(riskPercent) || riskPercent <= 0 || riskPercent > 100) {
         alert('Please enter a valid risk percentage (between 0 and 100)');
+        return false;
+    }
+    if (isNaN(leverage) || leverage < 1) {
+        alert('Please enter a valid leverage (1 or greater)');
         return false;
     }
     if (isNaN(entryPrice) || entryPrice <= 0) {
